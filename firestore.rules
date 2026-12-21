@@ -1,8 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Manager gate: the single observed owner Auth UID and nothing else. Email matching would accept any unverified
+    // token carrying that email claim and would put the owner's personal address in the rules; the UID fails closed and
+    // does not depend on the account's email-verification status. If the owner Auth account is ever deleted/recreated,
+    // update this UID.
     function isManager() {
-      return request.auth != null && request.auth.token.email == "ahmedsheta89@gmail.com";
+      return request.auth != null
+        && request.auth.uid == "q90LGT6hcAQxvtqtUDhizS9bAIh2";
     }
     function seasonWindow(w) {
       return w is map && w.keys().hasAll(['enabled','start','end']) && w.keys().hasOnly(['enabled','start','end'])
@@ -15,13 +20,27 @@ service cloud.firestore {
         && s.auto is bool && seasonWindow(s.ramadan) && seasonWindow(s.eid_fitr) && seasonWindow(s.eid_adha)
         && noOverlap(s.ramadan,s.eid_fitr) && noOverlap(s.ramadan,s.eid_adha) && noOverlap(s.eid_fitr,s.eid_adha);
     }
+    // Item 46: the owner's birthday offer, when it is present at all. A customer's birthday never reaches this document;
+    // only the owner's discount and the sentence he wrote for the customer. Off means off: no discount, no sentence.
+    function validBirthdayOffer(data) {
+      return !data.keys().hasAny(['birthday_offer'])
+        || (data.birthday_offer is map
+            && data.birthday_offer.keys().hasAll(['enabled','discount','text'])
+            && data.birthday_offer.keys().hasOnly(['enabled','discount','text'])
+            && data.birthday_offer.enabled is bool
+            && data.birthday_offer.discount is int && data.birthday_offer.discount >= 0 && data.birthday_offer.discount <= 90
+            && data.birthday_offer.text is string && data.birthday_offer.text.size() <= 200
+            && (data.birthday_offer.enabled == false
+                || (data.birthday_offer.discount >= 1 && data.birthday_offer.text.size() >= 2)));
+    }
     // Public storefront appearance only. Never put private settings here.
     match /store_public/appearance {
       allow get: if true;
       allow list, delete: if false;
       allow create, update: if isManager()
         && request.resource.data.keys().hasAll(['theme','accepting_orders','closed_message','seasonal','updated_at','updated_by'])
-        && request.resource.data.keys().hasOnly(['theme','accepting_orders','closed_message','seasonal','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['theme','accepting_orders','closed_message','seasonal','updated_at','updated_by','birthday_offer'])
+        && validBirthdayOffer(request.resource.data)
         && request.resource.data.theme in ['legacy','noir-gold','violet-pop','terracotta-dune','midnight-azure','brutalist-paper','royal-amethyst','ramadan','eid-fitr','eid-adha']
         && validSeasons(request.resource.data.seasonal)
         && request.resource.data.accepting_orders is bool
@@ -29,27 +48,538 @@ service cloud.firestore {
         && request.resource.data.updated_at == request.time
         && request.resource.data.updated_by == request.auth.uid;
     }
+    // Item 67: the owner's choice about an out-of-stock product. Private, like the price gate: it is how the shop runs,
+    // not storefront information.
+    match /store_private/out_of_stock {
+      allow get: if isManager();
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['out_of_stock','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['out_of_stock','updated_at','updated_by'])
+        && request.resource.data.out_of_stock in ['show','hide']
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Item 64: the couriers the shop uses, as names the owner types. Private: it is how the shop runs, and it holds no
+    // customer data at all. The list is bounded; the client cleans and de-duplicates the names before it writes.
+    match /store_private/couriers {
+      allow get: if isManager();
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['names','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['names','updated_at','updated_by'])
+        && request.resource.data.names is list
+        && request.resource.data.names.size() <= 20
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Item 59: the owner's threshold for a price change that needs his own explicit confirmation. A private document:
+    // how the shop confirms its prices is policy, so no customer and no anonymous reader may see it.
+    // Item 57: the daily proof that prescription photos disappear after fourteen days. Counts only - no name, no
+    // phone, no note - written by the Worker's own credentials and read by the manager. No client writes it, so nobody
+    // can make the log say a check ran when it did not.
+    match /store_private/rx_log {
+      allow get, list: if isManager();
+      allow create, update, delete: if false;
+    }
+    match /store_private/price_gate {
+      allow get: if isManager();
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['threshold','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['threshold','updated_at','updated_by'])
+        && request.resource.data.threshold is number
+        && request.resource.data.threshold >= 0 && request.resource.data.threshold <= 100
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Item 59: a price change above the owner's threshold waits here for a second person. A manager creates the request
+    // in his own name, only a different manager may decide it, and nobody deletes one: a refused change stays on record.
+    // The request carries the product, the two prices and who asked — never anything about a customer.
+    match /price_requests/{requestId} {
+      allow get, list: if isManager();
+      allow delete: if false;
+      allow create: if isManager()
+        && request.resource.data.keys().hasAll(['product_id','from','to','percent','threshold','requested_by','requested_by_uid','requested_at','status'])
+        && request.resource.data.keys().hasOnly(['product_id','from','to','percent','threshold','requested_by','requested_by_uid','requested_at','status'])
+        && request.resource.data.requested_by_uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.product_id is string
+        && request.resource.data.product_id.size() > 0 && request.resource.data.product_id.size() <= 100
+        && request.resource.data.from is number && request.resource.data.from > 0
+        && request.resource.data.to is number && request.resource.data.to >= 0
+        && request.resource.data.percent is number && request.resource.data.percent > 0
+        && request.resource.data.threshold is number && request.resource.data.threshold >= 0
+        && request.resource.data.requested_at is string;
+      allow update: if isManager()
+        && resource.data.status == 'pending'
+        && request.auth.uid != resource.data.requested_by_uid
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decided_by','decided_by_uid','decided_at'])
+        && request.resource.data.decided_by_uid == request.auth.uid
+        && request.resource.data.decided_at is timestamp;
+    }
+    // Storefront filter configuration (store_public/filters): public read, manager write. Shape is also validated by the client.
+    // Item 79: the owner's seasonal collections. Public to read (a customer opens the link he sent), written by the
+    // manager only, and the body is a bounded list of slugs, titles he wrote and product ids.
+    match /store_public/collections {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['items','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['items','updated_at','updated_by'])
+        && request.resource.data.items is list && request.resource.data.items.size() <= 30
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    match /store_public/filters {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['filters','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['filters','updated_at','updated_by'])
+        && request.resource.data.filters is list && request.resource.data.filters.size() <= 20
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Category tree (store_public/categories): public read, manager write. Two levels, at most
+    // 24 top categories. The exact shape (names, icons, ids, at most 12 children per category) is
+    // validated in shared/categoryTree.js on the client and re-checked by the storefront, which
+    // drops anything malformed. Rules cannot walk a list, so they bound its size only — the same
+    // trade the filters document makes.
+    match /store_public/categories {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['tree','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['tree','updated_at','updated_by'])
+        && request.resource.data.tree is list
+        && request.resource.data.tree.size() > 0 && request.resource.data.tree.size() <= 24
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Editable plain display text (store_public/content). Live: part of the deployed ruleset.
+    // Allow-listed keys only; each present value must be a non-empty string up to 120 chars
+    // with no < > or control characters. Keep keys in sync with CONTENT_KEYS (drift test in qa/rules-candidate.test.mjs).
+    function contentText(t, k) {
+      return !(k in t) || (t[k] is string && t[k].size() > 0 && t[k].size() <= 120 && t[k].matches('^[^<>\\x00-\\x1f\\x7f]*$'));
+    }
+    match /store_public/content {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['texts','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['texts','updated_at','updated_by'])
+        && request.resource.data.texts is map
+        && request.resource.data.texts.keys().hasOnly(['myorders.back','myorders.heading','cart.track','cart.continue','cart.save_device','myorders.account_heading','myorders.claim_heading','myorders.claim_button','common.back','storefront.categories','tracking.heading','tracking.refresh','tracking.current_status','hero.title','hero.accent','hero.cta','hero.why','search.placeholder','track.nav','footer.hours','footer.delivery','footer.help'])
+        && contentText(request.resource.data.texts, 'myorders.back')
+        && contentText(request.resource.data.texts, 'myorders.heading')
+        && contentText(request.resource.data.texts, 'cart.track')
+        && contentText(request.resource.data.texts, 'cart.continue')
+        && contentText(request.resource.data.texts, 'cart.save_device')
+        && contentText(request.resource.data.texts, 'myorders.account_heading')
+        && contentText(request.resource.data.texts, 'myorders.claim_heading')
+        && contentText(request.resource.data.texts, 'myorders.claim_button')
+        && contentText(request.resource.data.texts, 'common.back')
+        && contentText(request.resource.data.texts, 'storefront.categories')
+        && contentText(request.resource.data.texts, 'tracking.heading')
+        && contentText(request.resource.data.texts, 'tracking.refresh')
+        && contentText(request.resource.data.texts, 'tracking.current_status')
+        && contentText(request.resource.data.texts, 'hero.title')
+        && contentText(request.resource.data.texts, 'hero.accent')
+        && contentText(request.resource.data.texts, 'hero.cta')
+        && contentText(request.resource.data.texts, 'hero.why')
+        && contentText(request.resource.data.texts, 'search.placeholder')
+        && contentText(request.resource.data.texts, 'track.nav')
+        && contentText(request.resource.data.texts, 'footer.hours')
+        && contentText(request.resource.data.texts, 'footer.delivery')
+        && contentText(request.resource.data.texts, 'footer.help')
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Account-synced checkout details (customer_profiles/{uid}). Live: part of the deployed ruleset.
+    // Only the signed-in Google customer whose uid is the doc id may read/write/delete it.
+    // Anonymous sessions, other customers and the manager are denied. Strict keys and sizes.
+    function isGoogleCustomer(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    // WhatsApp refill reminders: the signed-in Google customer writes only their own opt-in; only the manager can read the list. Nothing is sent automatically.
+    match /refill_optins/{uid} {
+      allow get: if isGoogleCustomer(uid) || isManager();
+      allow list: if isManager();
+      allow delete: if isGoogleCustomer(uid) || isManager();
+      allow create, update: if isGoogleCustomer(uid)
+        && request.resource.data.keys().hasOnly(['name','phone','items','consent_text','consent_at','updated_at'])
+        && request.resource.data.keys().hasAll(['phone','items','consent_text','consent_at','updated_at'])
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9+]{10,16}$')
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && request.resource.data.items is list && request.resource.data.items.size() <= 40
+        && request.resource.data.consent_text is string && request.resource.data.consent_text.size() >= 20 && request.resource.data.consent_text.size() <= 600
+        && request.resource.data.consent_at is string && request.resource.data.consent_at.size() <= 40
+        && request.resource.data.updated_at == request.time;
+    }
+    // Monthly refill requests: one document per signed-in customer, keyed by their own Auth uid. The customer writes their
+    // own and reads their own; the manager reads the list. A request is not a sale - the pharmacist confirms every cycle
+    // and payment is cash on delivery - so this document carries no price, no total and no payment field, and the rules
+    // refuse any write that tries to add one by allowing only the fields named here.
+    match /monthly_requests/{uid} {
+      allow get: if isGoogleCustomer(uid) || isManager();
+      allow list: if isManager();
+      allow delete: if isGoogleCustomer(uid) || isManager();
+      allow create: if isGoogleCustomer(uid)
+        && request.resource.data.keys().hasOnly(['name','phone','day','items','status','note','created_at','updated_at'])
+        && request.resource.data.keys().hasAll(['phone','day','items','status','created_at','updated_at'])
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9+]{10,16}$')
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && request.resource.data.day is int && request.resource.data.day >= 1 && request.resource.data.day <= 28
+        && request.resource.data.items is list && request.resource.data.items.size() <= 40
+        && request.resource.data.status is string && request.resource.data.status in ['active','paused','cancelled']
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if isGoogleCustomer(uid)
+        && request.resource.data.keys().hasOnly(['name','phone','day','items','status','note','created_at','updated_at'])
+        && request.resource.data.keys().hasAll(['phone','day','items','status','created_at','updated_at'])
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9+]{10,16}$')
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && request.resource.data.day is int && request.resource.data.day >= 1 && request.resource.data.day <= 28
+        && request.resource.data.items is list && request.resource.data.items.size() <= 40
+        && request.resource.data.status is string && request.resource.data.status in ['active','paused','cancelled']
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+        && request.resource.data.updated_at == request.time;
+    }
+    // A saved repeat basket, addressed by the random token the pharmacy sends (128 bits, minted in the Worker from
+    // crypto.getRandomValues, never derived from a phone number or a clock). The Worker writes it with its own
+    // credentials; no client may create, update, list or delete here. The public read returns this document exactly as
+    // stored, and Firestore rules cannot hide a field, so this document must never hold a phone number or a name:
+    // those live in repeat_index, which no customer can read.
+    match /repeat_orders/{token} {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+    // The pharmacy's own list of saved repeats: the phone, the item count and the last order. Manager only, written by
+    // the Worker only, so a leaked token can never be turned into a customer's phone number.
+    match /repeat_index/{token} {
+      allow get, list: if isManager();
+      allow create, update, delete: if false;
+    }
+    // Web push subscriptions for order status. An endpoint is a capability to notify a device, so no client may read,
+    // list or write one: the Worker stores and deletes them, and the manager can see how many exist.
+    // A star rating for a delivered order. Written only by the Worker, after the same code+phone proof the tracking page
+    // uses; readable by the manager so the shop can see how it did. No customer text is stored, so none can be shown.
+    match /ratings/{id} {
+      allow get, list: if isManager();
+      allow create, update, delete: if false;
+    }
+    match /push_subs/{id} {
+      allow get, list: if isManager();
+      allow create, update, delete: if false;
+    }
+    // Item 65: the shop's own notes about a customer, keyed by the phone the orders carry. Manager only, and
+    // the customer never reads or writes them.
+    match /customer_notes/{key} {
+      allow get, list: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['note','tags','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['note','tags','updated_at','updated_by'])
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 4
+        && request.resource.data.updated_by is string && request.resource.data.updated_by.size() <= 120;
+      allow delete: if isManager();
+    }
+    // A customer's «سجّلني» request for an out-of-stock product lands where a person sees it: the pharmacist's waiting
+    // list. The document id is the customer's phone digits, an underscore, then the product id, so a second request from
+    // the same phone for the same product collides with the first and is refused by these rules rather than by a read -
+    // no customer ever reads this collection, which is deliberate, and adding a customer read to make a duplicate check
+    // easier would turn a pharmacy's waiting list into something a stranger can enumerate.
+    //
+    // Create is open to anyone with no account, because a guest on a shop shared by WhatsApp is the normal case. That is
+    // exactly why the field list is closed: a document carrying anything outside the seven named fields is refused, so
+    // nobody can use this collection as storage for arbitrary content.
+    match /restock_requests/{requestId} {
+      allow get, list: if isManager();
+      allow create: if request.resource.data.keys().hasAll(['product_id','product_name','phone','name','push','created_at','cleared_at'])
+        && request.resource.data.keys().hasOnly(['product_id','product_name','phone','name','push','created_at','cleared_at'])
+        && request.resource.data.product_id is string && request.resource.data.product_id.size() > 0
+        && request.resource.data.product_id.size() <= 120
+        && request.resource.data.product_name is string && request.resource.data.product_name.size() <= 200
+        // The client normalises the phone to ten digits - country code and leading zero stripped - and the id is built from
+        // that same string. A number in any other shape would file a request the pharmacist cannot dial, so the shape is
+        // checked here as well as in the app: an Egyptian mobile is 1, then 0/1/2/5, then eight digits.
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^1[0125][0-9]{8}$')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.push is bool
+        // The stamp is the server's, not the client's: a request cannot claim it was made at a time of its choosing.
+        && request.resource.data.created_at == request.time
+        && request.resource.data.cleared_at == null
+        // The id and the phone in the document must agree, or a customer could file a request under someone else's number.
+        && requestId == request.resource.data.phone + '_' + request.resource.data.product_id;
+      // The pharmacist closes a request, and can change nothing else about it.
+      allow update: if isManager()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cleared_at'])
+        && request.resource.data.cleared_at == request.time;
+      allow delete: if false;
+    }
+    // Item 58: the audit log. Append-only from the client: a manager may add a note, nobody may edit or
+    // delete one, so a trace of a price or status change cannot be rewritten after the fact.
+    match /audit/{id} {
+      allow get, list: if isManager();
+      allow create: if isManager()
+        && request.resource.data.keys().hasAll(['action','entity','entity_id','field','from','to','actor','at'])
+        && request.resource.data.keys().hasOnly(['action','entity','entity_id','field','from','to','actor','at'])
+        && request.resource.data.action in ['price','stock','status','visibility','bundle','gift']
+        && request.resource.data.entity is string && request.resource.data.entity.size() <= 200
+        && request.resource.data.entity_id is string && request.resource.data.entity_id.size() <= 120
+        && request.resource.data.actor is string && request.resource.data.actor.size() <= 120
+        && request.resource.data.at is timestamp;
+      allow update, delete: if false;
+    }
+    // Item 96: the service error counter. The Worker writes it with the service account; a manager may read the
+    // counts so he can see failures without an outside account. Nobody writes it from a client, and the document holds
+    // a day, a total and route codes only: no name, phone, address or search text has a field here.
+    match /error_log/{day} {
+      allow read: if isManager();
+      allow write: if false;
+      match /keys/{slug} {
+        allow read: if isManager();
+        allow write: if false;
+      }
+    }
+    // The owner's stock alert devices. The Worker is the only writer (service account), so no client reads
+    // or writes them: an endpoint is a capability to notify a device.
+    match /owner_push/{id} {
+      allow get, list, create, update, delete: if false;
+    }
+    match /customer_profiles/{uid} {
+      allow get, delete: if isGoogleCustomer(uid);
+      allow list: if false;
+      allow create, update: if isGoogleCustomer(uid)
+        && request.resource.data.keys().hasAll(['name','phone','address','updated_at'])
+        && request.resource.data.keys().hasOnly(['name','phone','address','updated_at','address2','address3','favorites'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+        && request.resource.data.address is string && request.resource.data.address.size() <= 400
+        && (!('address2' in request.resource.data) || (request.resource.data.address2 is string && request.resource.data.address2.size() <= 400))
+        && (!('address3' in request.resource.data) || (request.resource.data.address3 is string && request.resource.data.address3.size() <= 400))
+        && (!('favorites' in request.resource.data) || (request.resource.data.favorites is string && request.resource.data.favorites.size() <= 2500 && request.resource.data.favorites.matches('^[A-Za-z0-9_,-]*$')))
+        && request.resource.data.updated_at == request.time;
+    }
+    // The cart a customer keeps across devices: their own document only, a small list of product ids and quantities.
+    // A customer reads, writes and clears only their own; nobody can list carts; only a Google customer writes.
+    match /customer_carts/{uid} {
+      allow get, delete: if isGoogleCustomer(uid);
+      allow list: if false;
+      allow create, update: if isGoogleCustomer(uid)
+        && request.resource.data.keys().hasAll(['lines','updated_at'])
+        && request.resource.data.keys().hasOnly(['lines','updated_at'])
+        && request.resource.data.lines is list && request.resource.data.lines.size() <= 50
+        && request.resource.data.updated_at == request.time;
+    }
+    // The search dictionary the pharmacist fills (store_public/search_dictionary): public get, manager write. One plain
+    // text field he types himself, at most 4000 characters; nothing is generated server-side.
+    match /store_public/search_dictionary {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['text','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['text','updated_at','updated_by'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+    }
+
+    // Symptom browse pages the pharmacist fills (store_public/symptoms): public get, manager write, no list. He writes
+    // each label himself and picks the products on it; nothing medical is generated server-side. At most 24 pages, and
+    // each label and product list is validated by the client and re-checked on read (shared/symptomPages.js). Plan item 21.
+    match /store_public/symptoms {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['pages','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['pages','updated_at','updated_by'])
+        && request.resource.data.pages is list && request.resource.data.pages.size() <= 24
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+
+    // Public store contact (store_public/contact): one WhatsApp number set by the manager. Live: part of the deployed ruleset.
+    // Digits only, 8 to 15 long (country code included, no plus), or empty to hide the icon.
+    match /store_public/contact {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['whatsapp','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['whatsapp','updated_at','updated_by'])
+        && request.resource.data.whatsapp is string
+        && (request.resource.data.whatsapp == '' || request.resource.data.whatsapp.matches('^[0-9]{8,15}$'))
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+
+    // Public opening hours (store_public/hours): 7 day entries (Saturday first), manager write. Shape is also validated by the client.
+    match /store_public/hours {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['days','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['days','updated_at','updated_by'])
+        && request.resource.data.days is list && request.resource.data.days.size() == 7
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+    }
+    // Pharmacy facts the owner fills himself (store_public/pharmacy_info): address, licence number, returns policy and
+    // delivery areas. Public get, manager write, no list. Each field is plain text up to 600 characters, and an empty
+    // field hides that section on the page rather than showing a blank one.
+    match /store_public/pharmacy_info {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['address','license','returns','delivery_areas','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['address','license','returns','delivery_areas','updated_at','updated_by'])
+        && request.resource.data.address is string && request.resource.data.address.size() <= 600
+        && request.resource.data.license is string && request.resource.data.license.size() <= 600
+        && request.resource.data.returns is string && request.resource.data.returns.size() <= 600
+        && request.resource.data.delivery_areas is string && request.resource.data.delivery_areas.size() <= 600;
+    }
+
+    // Public settings bundle (store_public/bundle): the six public settings above in one document, so a storefront
+    // visit reads one document instead of six. It holds only data those documents already serve publicly. Public get,
+    // manager write, no list. The client writes it after an admin settings save and deletes it only when a rebuild
+    // fails, so the storefront falls back to the six documents instead of serving stale settings.
+    match /store_public/bundle {
+      allow get: if true;
+      allow list: if false;
+      allow delete: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['appearance','filters','content','contact','hours','banners','built_at','built_by'])
+        && request.resource.data.keys().hasOnly(['appearance','filters','content','contact','hours','banners','built_at','built_by'])
+        && request.resource.data.banners is list && request.resource.data.banners.size() <= 20
+        && request.resource.data.built_at is string && request.resource.data.built_at.size() <= 40
+        && request.resource.data.built_by == request.auth.uid;
+    }
     // Private customer records are never readable without manager identity.
     match /orders/{orderId} {
-      // Checkout is validated by the free Worker backend using a dedicated service identity.
-      allow create: if false;
       allow read, update, delete: if isManager();
+      // Checkout is validated by the free Worker backend using a dedicated service identity.
+      // A restored order (the owner importing his own export file) is created here by the signed-in manager, never
+      // by a service identity: the id is the order code, the row must be marked imported, the lines are the file's
+      // lines rebuilt from that text (no product id), and the shape is closed. An existing order is never replaced — the client checks inside the
+      // transaction before it writes.
+      allow create: if isManager()
+        && request.resource.data.imported == true
+        && request.resource.data.code == orderId
+        && request.resource.data.keys().hasAll(['code','created_at','status','customer_name','customer_phone','customer_address','total','items','items_text','imported','imported_at','imported_by'])
+        && request.resource.data.keys().hasOnly(['code','created_at','status','customer_name','customer_phone','customer_key','customer_address','total','items','items_text','imported','imported_at','imported_by'])
+        && request.resource.data.code is string && request.resource.data.code.size() > 0 && request.resource.data.code.size() <= 60
+        && request.resource.data.created_at is string && request.resource.data.created_at.size() >= 10 && request.resource.data.created_at.size() <= 40
+        && request.resource.data.status in ['new','confirmed','out_for_delivery','delivered','cancelled']
+        && request.resource.data.customer_name is string && request.resource.data.customer_name.size() <= 120
+        && request.resource.data.customer_phone is string && request.resource.data.customer_phone.size() <= 20
+        && request.resource.data.customer_address is string && request.resource.data.customer_address.size() <= 300
+        // The key is the phone as 10 digits, so a restored order counts towards its customer's own history. It is
+        // optional: a row whose phone is not a valid mobile is still restored, just without a key. Present means right.
+        && (!('customer_key' in request.resource.data) || request.resource.data.customer_key.matches('^1[0-9]{9}$'))
+        && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 1000000
+        && request.resource.data.items is list && request.resource.data.items.size() <= 100
+        && request.resource.data.items_text is string && request.resource.data.items_text.size() <= 4000
+        && request.resource.data.imported_at is string && request.resource.data.imported_at.size() >= 10 && request.resource.data.imported_at.size() <= 40
+        && request.resource.data.imported_by is string && request.resource.data.imported_by.size() > 0 && request.resource.data.imported_by.size() <= 120;
     }
 
     // Product catalog: readable by every visitor, writable only by the signed-in manager.
+    // Public catalog snapshot (chunks of visible products). Public read; only the owner writes, and only chunk-shaped docs.
+    match /catalog_chunks/{chunkId} {
+      allow get, list: if true;
+      allow delete: if isManager();
+      allow create, update: if isManager()
+        && chunkId.matches('^c[0-9]{3}$')
+        && request.resource.data.keys().hasOnly(['idx','total','items','hash','updated_at'])
+        && request.resource.data.keys().hasAll(['idx','total','items','hash','updated_at'])
+        && request.resource.data.idx is int && request.resource.data.total is int
+        && request.resource.data.items is list && request.resource.data.items.size() <= 200
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 40
+        && request.resource.data.updated_at == request.time;
+    }
+    // Pharmacist's own reusable text blocks (dosage / usage / warnings). Private to the manager:
+    // a template is unpublished medical wording and must never be readable by a customer.
+    match /rx_templates/{templateId} {
+      allow read, list: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasAll(['kind','title','body','updated_at','updated_by'])
+        && request.resource.data.keys().hasOnly(['kind','title','body','updated_at','updated_by'])
+        && request.resource.data.kind in ['dosage','usage','warnings']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60
+        && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 4000
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+      allow delete: if isManager();
+    }
+
+    // Item 4: the stock level lives here, where only the manager and the Worker's service account can read it. The
+    // product document the shop publishes carries `available` and never the number, because a rule cannot hide a field on
+    // read: a public read of the product document is a public read of every field in it.
+    match /stock_private/{productId} {
+      allow read: if isManager();
+      // The Worker writes this with the service account, which bypasses rules; the manager writes it from the product
+      // editor and the catalogue import, so the level and the public boolean move in the same save.
+      allow create, update: if isManager()
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 0
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+      allow delete: if isManager();
+    }
+
     match /products/{productId} {
+      // The read condition is exactly the storefront's query constraint (public_visible == true), so the
+      // list query stays provably safe. A draft is kept out of that set by the WRITE rule below, which
+      // refuses public_visible == true on a draft, and the scheduled time is a display filter in the client.
       allow read: if isManager() || resource.data.public_visible == true;
       allow create, update: if isManager() &&
         (!("owner_hidden" in request.resource.data) || request.resource.data.owner_hidden is bool) &&
+        (!("controlled" in request.resource.data) || request.resource.data.controlled is bool) &&
+        (!("featured_month" in request.resource.data) || request.resource.data.featured_month is string) &&
         (request.resource.data.public_visible != true || (
+          request.resource.data.get('draft', false) != true &&
           (!("owner_hidden" in request.resource.data) || request.resource.data.owner_hidden == false) &&
           request.resource.data.content_review_status == 'reviewed' && request.resource.data.advertising_status == 'approved' &&
           request.resource.data.prescription_status in ['non_prescription','not_medicine']));
       allow delete: if isManager();
     }
 
+    // A bundle ("kit") is one price for a set of products. Customers may read an active bundle only; the
+    // read condition is exactly the storefront's query constraint (active == true) so the list stays provable.
+    match /bundles/{bundleId} {
+      allow read: if isManager() || resource.data.active == true;
+      allow write: if isManager();
+    }
+
+    // A gift rule: which product is free with what. Customers may read an active rule only; the read
+    // condition is exactly the storefront's query constraint (active == true).
+    match /gifts/{giftId} {
+      allow read: if isManager() || resource.data.active == true;
+      allow write: if isManager();
+    }
+
     // Only a minimal status record is public. Its SHA-256 document key requires
     // the order code and normalized phone. Collection listing is never public.
+    // Optional customer account linkage (8c): a signed-in customer stores their own
+    // order codes (capability identifiers they already know) plus link time, readable
+    // and removable only by that account. No phone, name, address or items here.
+    // Tracking lookup stays code+phone capability keyed; this does not widen it.
+    match /account_links/{uid}/orders/{code} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      // Shape parity with accountLinkPayload() in src/lib/firebase.ts: uppercase
+      // alphanumeric+hyphen code (1-20) and an ISO-8601 UTC timestamp.
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'linked_at'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-Z0-9-]{1,20}$')
+        && request.resource.data.linked_at is string
+        && request.resource.data.linked_at.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$')
+        && code == request.resource.data.code;
+      allow update: if false;
+    }
+
     match /tracking/{trackingId} {
       allow get: if true;
       allow list: if isManager();
@@ -68,6 +598,194 @@ service cloud.firestore {
         && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
         && request.resource.data.created_at is string
         && get(/databases/$(database)/documents/tracking/$(trackingId)).data.status == 'delivered';
+    }
+    // Explicit POS boundary must survive any merge with POS PR15.
+    match /pos_tenants/{document=**} { allow read, write: if false; }
+    // CRM v3: disabled at rules level until deliberate owner UID migration.
+    function crmOwner() {
+      return request.auth != null && request.auth.uid == "CRM_OWNER_UID_NOT_CONFIGURED"
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'owner';
+    }
+    // CRM v2: owner bootstrap must be pinned to a verified UID before rollout.
+    function staff() {
+      return request.auth != null && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+    function canRead(c) {
+      return crmOwner() || (staff() && c.assignee_uid == request.auth.uid);
+    }
+    function parentConv(id) { return get(/databases/$(database)/documents/conversations/$(id)).data; }
+    match /staff/{uid} {
+      allow read: if crmOwner() || (staff() && uid == request.auth.uid);
+      allow write: if crmOwner();
+    }
+    match /departments/{id} { allow read: if crmOwner() || staff(); allow write: if crmOwner(); }
+    match /customers/{id} { allow read: if crmOwner(); allow write: if false; }
+    match /conversations/{id} {
+      allow read: if canRead(resource.data);
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if canRead(parentConv(id));
+        allow write: if false;
+      }
+      match /order_cards/{orderId} {
+        allow read: if canRead(parentConv(id));
+        allow write: if false;
+      }
+      match /presence/{uid} {
+        allow read: if canRead(parentConv(id));
+        allow create, update: if canRead(parentConv(id)) && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['state','at'])
+          && request.resource.data.state in ['viewing','typing'] && request.resource.data.at == request.time;
+        allow delete: if canRead(parentConv(id)) && request.auth.uid == uid;
+      }
+    }
+    match /savedReplies/{id} {
+      allow read: if crmOwner() || staff();
+      allow create, update: if crmOwner() && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100 && request.resource.data.body is string && request.resource.data.body.size() <= 2000;
+      allow delete: if crmOwner();
+    }
+    match /automationRules/{id} { allow read, write: if crmOwner(); }
+    match /agent_metrics/{uid}/days/{day} {
+      allow read: if crmOwner() || (staff() && request.auth.uid == uid);
+      allow write: if false;
+    }
+    match /auditLog/{id} { allow read: if crmOwner(); allow write: if false; }
+
+    // Pharmacy monitor mailbox (capability token = document id; payload is AES-GCM ciphertext only).
+    match /monitor/{token} {
+      allow get: if token.matches('^[A-Za-z0-9_-]{43}$');
+      allow list, delete: if false;
+      allow create, update: if token.matches('^[A-Za-z0-9_-]{43}$')
+        && request.resource.data.keys().hasOnly(['n','c','ts'])
+        && request.resource.data.keys().hasAll(['n','c','ts'])
+        && request.resource.data.n is string && request.resource.data.n.size() == 16
+        && request.resource.data.c is string && request.resource.data.c.size() <= 60000
+        && request.resource.data.ts is int;
+    }
+
+    // ---- Dashboard (private project page) ----
+    // One dedicated password account owns the page. The code the owner uses is that
+    // account's password, hashed by Firebase Auth; it is never stored in Firestore.
+    // He can write answers and messages; only he can read them back.
+    function isDashOwner() {
+      return request.auth != null
+        && request.auth.token.email in ['dash-7f3k9q@one-for-all-good.firebaseapp.com'];
+    }
+    match /dash_answers/{docId} {
+      allow get: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow list: if isDashOwner();
+      allow create: if isDashOwner()
+        && request.resource.data.keys().hasOnly(['uid','qid','project','question','anchor','kind','note','choices','at','delivered','v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string && request.resource.data.qid.size() <= 80
+        && request.resource.data.project is string && request.resource.data.project.size() <= 80
+        && request.resource.data.question is string && request.resource.data.question.size() <= 400
+        && request.resource.data.anchor is string && request.resource.data.anchor.size() <= 200
+        && request.resource.data.kind in ['yes','no','text','multi','pick']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.choices is list && request.resource.data.choices.size() <= 8
+        && (request.resource.data.kind != 'text' || request.resource.data.note.size() > 0)
+        && (request.resource.data.kind != 'multi' || request.resource.data.choices.size() > 0)
+        && request.resource.data.delivered == false
+        && request.resource.data.v == 1
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /dash_messages/{docId} {
+      allow get: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow list: if isDashOwner();
+      allow create: if isDashOwner()
+        && request.resource.data.keys().hasOnly(['uid','text','at','delivered','v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.delivered == false
+        && request.resource.data.v == 1
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /dash_team/{docId} {
+      allow get: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow list: if isDashOwner();
+      allow create: if isDashOwner()
+        && request.resource.data.keys().hasOnly(['uid','prog','text','at','delivered','v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.prog is string
+        && request.resource.data.prog in ['mizan','sooq','sila','tarteel','daftar','qalam']
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.delivered == false
+        && request.resource.data.v == 1
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /dash_media/{docId} {
+      allow get: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow list: if isDashOwner();
+      allow create: if isDashOwner()
+        && request.resource.data.keys().hasOnly(['uid','kind','mime','b64','dur','qid','prog','at','delivered','v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['audio','image']
+        && request.resource.data.mime is string && request.resource.data.mime.size() <= 80
+        && request.resource.data.b64 is string && request.resource.data.b64.size() > 0
+        && request.resource.data.b64.size() <= 780000
+        && request.resource.data.dur is int && request.resource.data.dur >= 0 && request.resource.data.dur <= 120
+        && request.resource.data.qid is string && request.resource.data.qid.size() <= 80
+        && request.resource.data.prog is string && request.resource.data.prog.size() <= 80
+        && request.resource.data.delivered == false
+        && request.resource.data.v == 1
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /dash_push/{docId} {
+      allow get, list: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow create, update: if isDashOwner()
+        && request.resource.data.keys().hasOnly(['uid','sub','at','ua'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.sub is map
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+
+    match /dash_qctl/{docId} {
+      allow get, list: if isDashOwner() && resource.data.uid == request.auth.uid;
+      allow create, update: if isDashOwner()
+        && docId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','post','dis','ord','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.post is map
+        && request.resource.data.dis is map
+        && request.resource.data.ord is list
+        && request.resource.data.ord.size() <= 200
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+    // The dashboard's own writer: one dedicated identity, one document, one
+    // shape. It can write nothing else and read nothing. written_at must be the
+    // server's own clock, so the page can tell a real write from a stale copy.
+    function isDashWriter() {
+      return request.auth != null && request.auth.uid == "iuDvxSQ3pdNoVVOJ2vVKaNnpDDi2";
+    }
+    match /dash_content/{docId} {
+      allow get: if isDashOwner() || isDashWriter();
+      allow list: if false;
+      allow create, update: if isDashWriter()
+        && docId == 'page'
+        && request.resource.data.keys().hasAll(['cards_html','needs_html','nav_html','scope','changed_at','written_at','n_tested','n_code','n_blocked','n_mine'])
+        && request.resource.data.keys().hasOnly(['v','updated_at','updated_ar','changed_at','written_at','scope','n_tested','n_code','n_blocked','n_mine','cards_html','needs_html','nav_html','team_html','writer_version'])
+        && request.resource.data.cards_html is string && request.resource.data.cards_html.size() < 200000
+        && request.resource.data.changed_at is string && request.resource.data.changed_at.size() <= 40
+        && request.resource.data.written_at == request.time;
+      allow delete: if false;
+    }
+    match /dash_questions/{docId} {
+      allow get, list: if isDashOwner();
+      allow create, update, delete: if false;
     }
   }
 }
