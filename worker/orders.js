@@ -36,7 +36,7 @@ export async function ownerDeliveryPolicy(request,env){
  const token=request.headers.get('Authorization')?.match(/^Bearer ([^\s]{1,10000})$/)?.[1];if(!token)return {status:401,body:{error:'auth_required'}};
  if(env.PHOTO_LIMITER&&!(await env.PHOTO_LIMITER.limit({key:'delivery-admin:'+(request.headers.get('CF-Connecting-IP')||'unknown')})).success)return {status:429,body:{error:'too_many_requests'}};
  const auth=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCsRvLEcaGr1DV6a6HFHmR4Xe9mzqgpApQ',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});
- const identity=await auth.json(),owner=identity.users?.[0];if(!auth.ok||owner?.email!=='ahmedsheta89@gmail.com'||owner.disabled)return {status:403,body:{error:'manager_only'}};
+ const identity=await auth.json(),owner=identity.users?.[0];if(!auth.ok||!env.OWNER_EMAIL||owner?.email!==env.OWNER_EMAIL||owner.disabled)return {status:403,body:{error:'manager_only'}};
  const current=await loadDeliveryPolicy(env);if(request.method==='GET')return {status:200,body:{policy:current.policy}};
  if(request.method!=='PUT')return {status:405,body:{error:'method_not_allowed'}};
  if(!request.headers.get('Content-Type')?.includes('application/json'))return {status:415,body:{error:'json_required'}};
@@ -99,7 +99,7 @@ export async function createOrder(request,env,ctx){
 }
 export async function notifyRequest(request,env,ctx){
  const token=request.headers.get('Authorization')?.replace(/^Bearer /,'');if(!token)return {status:401,body:{error:'auth_required'}};
- const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCsRvLEcaGr1DV6a6HFHmR4Xe9mzqgpApQ',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});const user=await r.json();if(!r.ok||user.users?.[0]?.email!=='ahmedsheta89@gmail.com')return {status:403,body:{error:'manager_only'}};
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCsRvLEcaGr1DV6a6HFHmR4Xe9mzqgpApQ',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});const user=await r.json();if(!r.ok||!env.OWNER_EMAIL||user.users?.[0]?.email!==env.OWNER_EMAIL)return {status:403,body:{error:'manager_only'}};
  const raw=await request.text();if(raw.length>300)return {status:400,body:{error:'invalid_request'}};let b;try{b=JSON.parse(raw);}catch{return {status:400,body:{error:'invalid_request'}};}if(!/^[a-zA-Z0-9_-]{1,100}$/.test(b.order_id||''))return {status:400,body:{error:'invalid_request'}};ctx.waitUntil(notify(env,b.order_id).catch(()=>{}));return {status:202,body:{ok:true}};
 }
 export async function sweep(env){

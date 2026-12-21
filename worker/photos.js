@@ -39,7 +39,7 @@ export async function uploadPhoto(request,env){
   if(!token)return {status:401,body:{error:'auth_required'}};
   const auth=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCsRvLEcaGr1DV6a6HFHmR4Xe9mzqgpApQ',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});
   const identity=await auth.json();
-  if(!auth.ok||identity.users?.[0]?.email!=='ahmedsheta89@gmail.com'||identity.users[0].disabled)return {status:403,body:{error:'manager_only'}};
+  if(!auth.ok||!env.OWNER_EMAIL||identity.users?.[0]?.email!==env.OWNER_EMAIL||identity.users[0].disabled)return {status:403,body:{error:'manager_only'}};
   if(!(await env.PHOTO_LIMITER.limit({key:'owner:'+identity.users[0].localId})).success)return {status:429,body:{error:'photo_rate_limited'}};
   if(request.headers.get('Content-Type')?.split(';')[0].trim()!=='image/jpeg')return {status:415,body:{error:'jpeg_required'}};
   const bytes=await boundedBody(request);if(!bytes)return {status:413,body:{error:'photo_too_large'}};

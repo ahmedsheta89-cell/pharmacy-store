@@ -4,11 +4,11 @@ import worker from '../worker/index.js';
 import {photoDimensions,compressProductPhoto} from '../src/lib/productPhotos.ts';
 const jpeg=new Uint8Array(readFileSync(new URL('./fixtures/product-photo.jpg',import.meta.url)));
 const originalFetch=globalThis.fetch;
-const identity={users:[{email:'ahmedsheta89@gmail.com',localId:'fixture-owner'}]};
+const identity={users:[{email:'qa-owner@example.test',localId:'fixture-owner'}]};
 function setup({who=identity,limited=false,kvFail=false,putFail=false}={}){
  const values=new Map();const stats={puts:0,reads:0,auth:0};
  globalThis.fetch=async url=>{assert.ok(String(url).startsWith('https://identitytoolkit.googleapis.com/'));stats.auth++;return Response.json(who);};
- return {stats,values,env:{PHOTO_LIMITER:{limit:async()=>({success:!limited})},PRODUCT_PHOTOS:{get:async key=>{stats.reads++;if(kvFail)throw Error('quota');return values.get(key)||null;},put:async(key,value)=>{stats.puts++;if(kvFail||putFail)throw Error('quota');values.set(key,value);}}}};
+ return {stats,values,env:{OWNER_EMAIL:'qa-owner@example.test',PHOTO_LIMITER:{limit:async()=>({success:!limited})},PRODUCT_PHOTOS:{get:async key=>{stats.reads++;if(kvFail)throw Error('quota');return values.get(key)||null;},put:async(key,value)=>{stats.puts++;if(kvFail||putFail)throw Error('quota');values.set(key,value);}}}};
 }
 function request(bytes=jpeg,headers={}){return new Request('https://worker.invalid/photos',{method:'POST',headers:{Origin:'https://one-for-all-good.web.app',Authorization:'Bearer fixture-token','Content-Type':'image/jpeg',...headers},body:bytes});}
 test.after(()=>{globalThis.fetch=originalFetch;});
