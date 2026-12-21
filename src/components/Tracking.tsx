@@ -58,7 +58,7 @@ export default function Tracking() {
           <button onClick={() => void submit({ preventDefault() {} } as React.FormEvent)} disabled={busy} className="mt-4 text-sm font-bold text-brand-700 underline">تحديث الحالة</button>
         </section>}
         {result?.status === "delivered" && <OrderReview key={code+phone} code={code} phone={phone} />}
-        <p className="mt-6 text-center text-sm text-slate-500">محتاج مساعدة؟ كلمنا: <a dir="ltr" className="font-bold text-brand-700" href={`tel:${STORE.whatsappNumber}`}>{STORE.whatsappDisplay}</a></p>
+        <p className="mt-6 text-center text-sm text-slate-500">{STORE.contactConfigured ? <>محتاج مساعدة؟ كلمنا: <a dir="ltr" className="font-bold text-brand-700" href={`tel:${STORE.whatsappNumber}`}>{STORE.whatsappDisplay}</a></> : "محتاج مساعدة؟ تواصل مع الصيدلية من صفحة المتجر."}</p>
       </section>
     </div>
   </main>;

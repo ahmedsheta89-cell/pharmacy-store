@@ -16,7 +16,12 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The store's contact is build configuration, not source. Set these as repository variables
+      # (Settings, Secrets and variables, Actions, Variables) so the deployed site keeps its contact.
       - run: pnpm build
+        env:
+          VITE_STORE_PHONE: ${{ vars.VITE_STORE_PHONE }}
+          VITE_STORE_WHATSAPP: ${{ vars.VITE_STORE_WHATSAPP }}
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

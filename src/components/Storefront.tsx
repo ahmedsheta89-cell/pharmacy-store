@@ -283,15 +283,17 @@ export default function Storefront() {
           <div>
             <h4 className="text-sm font-bold text-white">تحتاج مساعدة؟</h4>
             <p className="mt-2 text-xs leading-6">فريقنا جاهز للرد على استفساراتك وطلباتك الخاصة.</p>
-            <a
-              href={`https://wa.me/${STORE.whatsappNumber}`}
-              target="_blank"
-              rel="noreferrer"
-              dir="ltr"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-            >
-              واتساب: {STORE.whatsappDisplay}
-            </a>
+            {STORE.contactConfigured && (
+              <a
+                href={`https://wa.me/${STORE.whatsappNumber}`}
+                target="_blank"
+                rel="noreferrer"
+                dir="ltr"
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+              >
+                واتساب: {STORE.whatsappDisplay}
+              </a>
+            )}
             <a href="/admin" className="mt-4 inline-block text-[11px] text-brand-400 underline-offset-4 hover:underline">
               دخول الإدارة
             </a>
