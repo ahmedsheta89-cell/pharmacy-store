@@ -30,7 +30,7 @@ export default function StoreChat() {
       if (typeof result.reply !== "string") throw new Error("No reply");
       setMessages((old) => [...old, { role: "assistant", text: result.reply }]);
     } catch {
-      setMessages((old) => [...old, { role: "assistant", text: "الاتصال بمساعد المتجر مش متاح دلوقتي. جرّب تاني أو كلم الصيدلية على " + STORE.phoneDisplay + ". طلباتك والتتبع شغالين بشكل مستقل." }]);
+      setMessages((old) => [...old, { role: "assistant", text: "الاتصال بمساعد المتجر مش متاح دلوقتي. جرّب تاني" + (STORE.contactConfigured ? " أو كلم الصيدلية على " + STORE.phoneDisplay : "") + ". طلباتك والتتبع شغالين بشكل مستقل." }]);
     } finally { clearTimeout(timeout); setBusy(false); }
   }
   return <div dir="rtl" className="fixed bottom-4 left-4 z-40 sm:bottom-6 sm:left-6">
@@ -42,7 +42,7 @@ export default function StoreChat() {
         {busy && <p role="status" className="text-xs text-slate-500">المساعد بيكتب...</p>}<div ref={end} />
       </div>
       {messages.length === 1 && <div className="flex flex-wrap gap-2 px-4 pb-3">{suggestions.map((q) => <button key={q} onClick={() => void send(q)} className="rounded-full border border-brand-100 px-3 py-2 text-[11px] font-bold hover:bg-brand-50">{q}</button>)}</div>}
-      <div className="flex justify-center gap-5 border-t border-brand-50 px-3 py-2 text-[11px] font-bold text-brand-700"><a href="/track" className="underline">تتبع الطلب</a><a href={`tel:${STORE.whatsappNumber}`} className="underline">كلم الصيدلية</a></div>
+      <div className="flex justify-center gap-5 border-t border-brand-50 px-3 py-2 text-[11px] font-bold text-brand-700"><a href="/track" className="underline">تتبع الطلب</a>{STORE.contactConfigured && <a href={`tel:${STORE.whatsappNumber}`} className="underline">كلم الصيدلية</a>}</div>
       <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="flex gap-2 border-t border-brand-100 p-3"><input ref={field} value={input} onChange={(e) => setInput(e.target.value)} aria-label="رسالتك لمساعد المتجر" placeholder="اكتب سؤالك عن المتجر..." maxLength={1000} autoComplete="off" className="min-w-0 flex-1 rounded-xl border border-brand-100 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-200" /><button disabled={busy || !input.trim()} className="rounded-xl bg-brand-700 px-4 text-sm font-bold text-white disabled:opacity-40">إرسال</button></form>
     </section>}
     <button ref={launcher} onClick={() => open ? close() : setOpen(true)} aria-expanded={open} aria-label={open ? "إغلاق مساعد المتجر" : "افتح مساعد المتجر"} className="flex items-center gap-2 rounded-full bg-brand-800 px-5 py-3.5 text-sm font-black text-white shadow-xl ring-4 ring-white/80 hover:bg-brand-700"><svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 4h16v12H9l-5 4V4Z" /><path d="M8 8h8M8 12h5" /></svg>{open ? "إغلاق" : "اسأل مساعد المتجر"}</button>
