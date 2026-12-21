@@ -1,0 +1,950 @@
+{
+ "generated_at": "2026-12-21T08:58:51+02:00",
+ "items": [
+  {
+   "id": "store-catalog",
+   "program": "store",
+   "text": "المتجر يعرض كتالوج المنتجات بصفحات المنتج",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory/entities/projects/pharmacy-store.md — بُني 22 نوفمبر — اتأكد على الموقع المباشر: selector count 48",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/",
+    "selector": "a[href^=\"/product/\"]"
+   },
+   "core": true
+  },
+  {
+   "id": "store-search",
+   "program": "store",
+   "text": "بحث في المتجر باسم الصنف أو المادة الفعالة",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — بحث عربي 24 نوفمبر، بحث متسامح مع الأخطاء 29 نوفمبر — اتأكد على الموقع المباشر: selector count 2",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/",
+    "selector": "input[placeholder*=\"ابحث\"], input[type=\"search\"]"
+   },
+   "core": true
+  },
+  {
+   "id": "store-cart",
+   "program": "store",
+   "text": "سلة الشراء وإتمام الطلب بالدفع عند الاستلام",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "زر «سلة التسوق» موجود في الهيدر (aria-label=سلة التسوق) — اتأكد على الموقع المباشر اليوم",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/",
+    "selector": "button[aria-label*=\"سلة\"], button[aria-label*=\"السلة\"]"
+   },
+   "core": false
+  },
+  {
+   "id": "store-track",
+   "program": "store",
+   "text": "تتبع الطلب بكود الطلب ورقم الموبايل",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — تتبع الطلب 22 نوفمبر، صفحة /track — اتأكد على الموقع المباشر: text \"طلبك وصل لفين\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/track",
+    "text": "طلبك وصل لفين"
+   },
+   "core": true
+  },
+  {
+   "id": "store-status-flow",
+   "program": "store",
+   "text": "حالات الطلب من التأكيد للتسليم",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — confirmed/preparing/out_for_delivery/delivered",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-excel",
+   "program": "store",
+   "text": "استيراد وتصدير المنتجات من وإلى إكسل",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — Excel import/export 22 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-photos",
+   "program": "store",
+   "text": "رفع صورة لكل منتج ورفع جماعي يتطابق تلقائيًا",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — صور المنتجات والرفع الجماعي 22 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-hide-show",
+   "program": "store",
+   "text": "إخفاء وإظهار المنتج من لوحة التحكم",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — show/hide toggle",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-banners",
+   "program": "store",
+   "text": "بانرات إعلانية داخل المتجر يتحكم فيها المالك",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "منطقة البانرات «promo-area» ظاهرة في المتجر — اتأكد على المباشر اليوم",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/",
+    "selector": "[class*=\"promo-area\"]"
+   },
+   "core": false
+  },
+  {
+   "id": "store-themes",
+   "program": "store",
+   "text": "ثيمات متعددة للمتجر يختارها المالك",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — 9 ثيمات + ثيمات موسمية",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-assistant",
+   "program": "store",
+   "text": "مساعد المتجر يجاوب من بيانات المتجر الحقيقية",
+   "agreed_on": "2026-11-28",
+   "state": "present",
+   "note": "memory pharmacy-store — مساعد من البيانات الحقيقية 28 نوفمبر 22:14 — اتأكد على الموقع المباشر: text \"مساعد\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/",
+    "text": "مساعد"
+   },
+   "core": true
+  },
+  {
+   "id": "store-delivery-settings",
+   "program": "store",
+   "text": "إعدادات التوصيل (مناطق ورسوم) يعدلها المالك",
+   "agreed_on": "2026-11-22",
+   "state": "present",
+   "note": "memory pharmacy-store — عدّلها بنفسه؛ اتأكدت 17 ديسمبر 11:36 ثم أُغلقت التوصيل",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-google-signin",
+   "program": "store",
+   "text": "دخول العملاء بحساب جوجل وصفحة حسابي وطلباتي",
+   "agreed_on": "2026-11-23",
+   "state": "present",
+   "note": "memory pharmacy-store — Google sign-in + my orders 23 نوفمبر — اتأكد على الموقع المباشر: text \"حسابي\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/",
+    "text": "حسابي"
+   },
+   "core": true
+  },
+  {
+   "id": "store-profile-prefill",
+   "program": "store",
+   "text": "بيانات العميل المحفوظة تملأ الطلب تلقائيًا",
+   "agreed_on": "2026-11-24",
+   "state": "present",
+   "note": "memory pharmacy-store — طلب 24 نوفمبر 18:03؛ إصلاح تعبئة الروشتة 12 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-logo",
+   "program": "store",
+   "text": "شعار OFAG بجوار اسم المتجر وبلون الثيم",
+   "agreed_on": "2026-11-24",
+   "state": "present",
+   "note": "memory pharmacy-store — الشعار 26 نوفمبر على كل الثيمات — اتأكد على الموقع المباشر: text \"ONE FOR ALL GOOD\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/",
+    "text": "ONE FOR ALL GOOD"
+   },
+   "core": true
+  },
+  {
+   "id": "store-favicon-pwa",
+   "program": "store",
+   "text": "أيقونة التبويب وإمكانية تثبيت المتجر كتطبيق",
+   "agreed_on": "2026-11-26",
+   "state": "present",
+   "note": "memory pharmacy-store — favicon + PWA 26 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-whatsapp-icon",
+   "program": "store",
+   "text": "أيقونة واتساب منفصلة برقم يضبطه المالك",
+   "agreed_on": "2026-11-24",
+   "state": "missing",
+   "note": "اتطلب 24 نوفمبر 21:37 — مفيش أي رابط واتساب ولا كلمة «واتس» في المتجر ولا صفحة المنتج (فحص مباشر اليوم)",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/",
+    "selector": "a[href*=\"wa.me\"]"
+   },
+   "core": false
+  },
+  {
+   "id": "store-owner-text",
+   "program": "store",
+   "text": "المالك يعدل كل نص ظاهر للعميل من لوحة التحكم",
+   "agreed_on": "2026-11-24",
+   "state": "unchecked",
+   "note": "اتطلب 24 نوفمبر 21:44 — محتاج دخول الإدارة للتأكد",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-shortages",
+   "program": "store",
+   "text": "تقرير نواقص لكل صنف من حركته خلال فترة + تصدير إكسل",
+   "agreed_on": "2026-11-24",
+   "state": "present",
+   "note": "memory pharmacy-store — شاشة النواقص وتصديرها 24 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-reports-tab",
+   "program": "store",
+   "text": "تاب تقارير وعملاء في لوحة التحكم",
+   "agreed_on": "2026-11-26",
+   "state": "present",
+   "note": "memory pharmacy-store — reports/customers tab 27 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-filter-manager",
+   "program": "store",
+   "text": "مدير فلاتر يضيف ويعدل الفلاتر بنفسه",
+   "agreed_on": "2026-11-28",
+   "state": "present",
+   "note": "memory pharmacy-store — filter manager 28 نوفمبر 22:40 — اتأكد على الموقع المباشر: text \"فلتر\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/",
+    "text": "فلتر"
+   },
+   "core": false
+  },
+  {
+   "id": "store-stock-expiry-alerts",
+   "program": "store",
+   "text": "تنبيهات المخزون والانتهاء بحقل صلاحية للأدمن فقط",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-refill-whatsapp",
+   "program": "store",
+   "text": "تذكير إعادة الصرف بواتساب بعد موافقة العميل",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر 13:53",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-prescription-upload",
+   "program": "store",
+   "text": "رفع الروشتة مع الطلب وحذفها بعد 14 يومًا",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر 18:03",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-hours",
+   "program": "store",
+   "text": "مواعيد العمل الأسبوعية يعدلها المالك",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر 19:14",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-alternatives",
+   "program": "store",
+   "text": "بدائل يختارها الصيدلي لكل صنف (حتى 4)",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر؛ ظاهرة على صفحة المنتج — اتأكد على الموقع المباشر: text \"بدائل\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/product/cc0-6cd4b9a20000",
+    "text": "بدائل"
+   },
+   "core": true
+  },
+  {
+   "id": "store-typo-search",
+   "program": "store",
+   "text": "بحث يتسامح مع الأخطاء الإملائية",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-bulk-visibility",
+   "program": "store",
+   "text": "إخفاء/إظهار جماعي بتأكيد",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "memory pharmacy-store — 29 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-admin-one-tap",
+   "program": "store",
+   "text": "دخول الإدارة بضغطة واحدة بحساب جوجل",
+   "agreed_on": "2026-12-01",
+   "state": "present",
+   "note": "memory pharmacy-store — زر جوجل على /admin 1 ديسمبر 09:16 — اتأكد على الموقع المباشر: text \"دخول بضغطة واحدة\" found",
+   "verify": {
+    "type": "text",
+    "line": "live",
+    "route": "/admin",
+    "text": "دخول بضغطة واحدة"
+   },
+   "core": true
+  },
+  {
+   "id": "store-prescription-tracking",
+   "program": "store",
+   "text": "تتبع الروشتات وحالتها داخل حساب العميل",
+   "agreed_on": "2026-12-05",
+   "state": "missing",
+   "note": "اتطلب 5 ديسمبر 00:12 — اتخطط ومابنيش",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-demo-products",
+   "program": "store",
+   "text": "منتجات تجريبية معلَّمة «للعرض فقط» وممنوعة من الطلب",
+   "agreed_on": "2026-12-05",
+   "state": "present",
+   "note": "memory pharmacy-store — 5 ديسمبر ثم تعليم للعرض فقط 7 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-bulk-price",
+   "program": "store",
+   "text": "تغيير أسعار جماعي بنسبة أو مبلغ مع تراجع دقيق",
+   "agreed_on": "2026-12-08",
+   "state": "present",
+   "note": "memory pharmacy-store — 8 ديسمبر ~04:50",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-cross-device-cart",
+   "program": "store",
+   "text": "سلة واحدة على كل الأجهزة",
+   "agreed_on": "2026-12-08",
+   "state": "present",
+   "note": "memory pharmacy-store — 8 ديسمبر 08:52",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-order-board",
+   "program": "store",
+   "text": "لوحة الطلبات في الإدارة",
+   "agreed_on": "2026-12-08",
+   "state": "present",
+   "note": "memory pharmacy-store — 8 ديسمبر 09:21، عجبه شكلها",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-zone-minimum",
+   "program": "store",
+   "text": "حد أدنى للطلب لكل منطقة وخط توصيل مجاني",
+   "agreed_on": "2026-12-08",
+   "state": "unchecked",
+   "note": "كان في الكود مش مباشر 8 ديسمبر — محتاج تأكيد على المباشر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-address-book",
+   "program": "store",
+   "text": "دفتر عناوين محفوظ عند إتمام الطلب",
+   "agreed_on": "2026-12-08",
+   "state": "unchecked",
+   "note": "كان في الكود مش مباشر 8 ديسمبر — محتاج تأكيد على المباشر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-search-suggest",
+   "program": "store",
+   "text": "اقتراحات بحث أثناء الكتابة",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-popular-search",
+   "program": "store",
+   "text": "«الأكثر بحثًا» من اختيارات حقيقية",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-owner-pages",
+   "program": "store",
+   "text": "صفحات ينشئها المالك بنفسه",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-order-notifications",
+   "program": "store",
+   "text": "إشعارات الطلب للعميل وللمالك",
+   "agreed_on": "2026-12-09",
+   "state": "unchecked",
+   "note": "نُشر 11 ديسمبر، لكن الإشعار على موبايل حقيقي لم يتأكد",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-rating",
+   "program": "store",
+   "text": "تقييم بالنجوم بعد التسليم",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-packs",
+   "program": "store",
+   "text": "عبوات متعددة للصنف الواحد",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-manufacturer",
+   "program": "store",
+   "text": "صفحة الشركة المصنّعة والمادة الفعالة والشجرة الفرعية",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-prescription-block",
+   "program": "store",
+   "text": "أصناف الروشتة ممنوعة من السلة العادية",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-bundles",
+   "program": "store",
+   "text": "باكدجات موفرة",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-free-gift",
+   "program": "store",
+   "text": "هدية مجانية مع منتج",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-completeness",
+   "program": "store",
+   "text": "قائمة «البيانات الناقصة» للمنتجات",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-household-names",
+   "program": "store",
+   "text": "أسماء أفراد البيت واسم المستلم في الحساب",
+   "agreed_on": "2026-12-09",
+   "state": "present",
+   "note": "memory pharmacy-store — نُشر 11 ديسمبر بعد إصلاح تسريب بين الحسابات",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-admin-topbar",
+   "program": "store",
+   "text": "شريط تنقّل أعلى لوحة التحكم",
+   "agreed_on": "2026-12-21",
+   "state": "missing",
+   "note": "كان مباشرًا 08:21–08:49 اليوم واختفى مع التراجع 08:49 — لازم يرجع — اتأكد على الموقع المباشر: selector count 0",
+   "verify": {
+    "type": "dom",
+    "line": "live",
+    "route": "/admin",
+    "selector": "[data-admin-nav], nav[aria-label*=\"الإدارة\"]"
+   },
+   "core": false
+  },
+  {
+   "id": "store-delivery-off",
+   "program": "store",
+   "text": "التوصيل مقفول ومافيش رسوم ظاهرة لحد ما يفتحه",
+   "agreed_on": "2026-12-17",
+   "state": "present",
+   "note": "memory pharmacy-store — 17 ديسمبر 10:57، اتأكد 11:36 ثم اتقفل تاني",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "store-ask-pharmacist",
+   "program": "store",
+   "text": "مدخل «اسأل الصيدلي» واضح أعلى المتجر",
+   "agreed_on": "2026-12-17",
+   "state": "unchecked",
+   "note": "اتطلب 17 ديسمبر 12:47 — محتاج تأكيد على المباشر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-windows-app",
+   "program": "pos",
+   "text": "برنامج كاشير ويندوز يعمل على جهازه",
+   "agreed_on": "2026-11-21",
+   "state": "unchecked",
+   "note": "مبني وبيتجرّب على جهاز ويندوز للاختبار؛ هو نفسه لسه ما نزّلهوش ويجرّبه",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-printer",
+   "program": "pos",
+   "text": "كشف الطابعة وتثبيت التعريفات تلقائيًا",
+   "agreed_on": "2026-11-21",
+   "state": "unchecked",
+   "note": "طابعة حقيقية ما اتجربتش ولا مرة",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-scanner",
+   "program": "pos",
+   "text": "قراءة الباركود بالسكانر",
+   "agreed_on": "2026-11-21",
+   "state": "unchecked",
+   "note": "الباركود بالكيبورد اتجرب؛ سكانر حقيقي لأ",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-excel",
+   "program": "pos",
+   "text": "استيراد إكسل بدقة عالية وتصدير منسّق",
+   "agreed_on": "2026-11-21",
+   "state": "present",
+   "note": "مبني ومختبر على جهاز الاختبار؛ تصدير عربي من كل الشاشات",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-product-data",
+   "program": "pos",
+   "text": "بيانات المنتج بالصور والوصف والجرعة والمستحضرات",
+   "agreed_on": "2026-11-21",
+   "state": "present",
+   "note": "كرت المنتج الكامل بالقوائم 27 نوفمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-expiry",
+   "program": "pos",
+   "text": "تتبع الصلاحية وتقارير المنتهي وقريب الانتهاء",
+   "agreed_on": "2026-11-21",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows — تقارير الصلاحية والخصم المقترح 90/60/30",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-hide-show",
+   "program": "pos",
+   "text": "إضافة وإخفاء وإظهار الأصناف بمرونة",
+   "agreed_on": "2026-11-21",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-arabic-english",
+   "program": "pos",
+   "text": "عربي وإنجليزي بتبديل وتلميحات تشرح كل زر",
+   "agreed_on": "2026-11-24",
+   "state": "unchecked",
+   "note": "الرسائل العربية اكتملت؛ التبديل والتلميحات محتاجين تأكيد",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-shortages",
+   "program": "pos",
+   "text": "نواقص كل صنف من معدل بيعه خلال شهر أو شهرين",
+   "agreed_on": "2026-11-24",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows — تقرير نواقص بمعدل البيع",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-whatsapp-icon",
+   "program": "pos",
+   "text": "أيقونة واتساب برقم يضبطه الأدمن",
+   "agreed_on": "2026-11-24",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-return-choice",
+   "program": "pos",
+   "text": "عند رد فلوس يسأل: كاش ولا رصيد للعميل",
+   "agreed_on": "2026-11-25",
+   "state": "present",
+   "note": "موافق عليه 25 نوفمبر 11:33",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-product-card",
+   "program": "pos",
+   "text": "كرت منتج كامل بالقوائم وكل معلومات الصنف",
+   "agreed_on": "2026-11-26",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-name-order",
+   "program": "pos",
+   "text": "اسم الصنف بترتيب طبيعي (Panadol Extra 48 tab)",
+   "agreed_on": "2026-11-26",
+   "state": "present",
+   "note": "اتصلح بعد ملاحظته",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-invoice-ocr",
+   "program": "pos",
+   "text": "تصوير فاتورة المورد واستخراج البيانات لفاتورة مشتريات",
+   "agreed_on": "2026-11-26",
+   "state": "present",
+   "note": "مبني ومختبر على صور فواتير مصنوعة، مش فاتورة مورد حقيقية",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-invoice-arabic",
+   "program": "pos",
+   "text": "قراءة فاتورة المورد بالعربي",
+   "agreed_on": "2026-12-01",
+   "state": "present",
+   "note": "اتبنى 1 ديسمبر؛ محتاج حزمة OCR العربي على ويندوز",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-mobile-app",
+   "program": "pos",
+   "text": "تطبيق موبايل مربوط بالبرنامج",
+   "agreed_on": "2026-11-27",
+   "state": "unchecked",
+   "note": "ofag-control مِتوقّع لكن ما اشتغلش على موبايل حقيقي",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-premium-design",
+   "program": "pos",
+   "text": "واجهة فاخرة منظمة بمعايير عالية",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "إعادة تصميم l495+ واتصلح منها 4 عيوب بصرية 12 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-permissions",
+   "program": "pos",
+   "text": "شاشة صلاحيات لكل شخص بقوالب أدوار",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows — صلاحيات لكل شخص l374",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-rep-pay",
+   "program": "pos",
+   "text": "أجر مندوب التوصيل حقل يحدده المالك",
+   "agreed_on": "2026-12-04",
+   "state": "present",
+   "note": "قراره 4 ديسمبر 14:02",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-credit-sale",
+   "program": "pos",
+   "text": "بيع آجل (كريدي)",
+   "agreed_on": "2026-12-12",
+   "state": "present",
+   "note": "اتجرب في تشغيل 12 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-a4-invoice",
+   "program": "pos",
+   "text": "فاتورة A4 حقيقية من البرنامج",
+   "agreed_on": "2026-12-07",
+   "state": "present",
+   "note": "l412 وطبع من البرنامج",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-fixed-download",
+   "program": "pos",
+   "text": "لينك تحميل ثابت دايمًا يجيب آخر نسخة متجرَّبة",
+   "agreed_on": "2026-12-05",
+   "state": "present",
+   "note": "releases/latest على ofag-pos-windows-test-run",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-cashier-fit",
+   "program": "pos",
+   "text": "شاشة الكاشير تسع الشاشة بكل أحجامها",
+   "agreed_on": "2026-12-16",
+   "state": "present",
+   "note": "اتأكد 16–17 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-shift-close",
+   "program": "pos",
+   "text": "إغلاق الوردية بالمطلوب والمعدود والفرق في سجل غير قابل للتعديل",
+   "agreed_on": "2026-12-16",
+   "state": "present",
+   "note": "16–17 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-balance-sheet",
+   "program": "pos",
+   "text": "ميزان المراجعة بالعربي",
+   "agreed_on": "2026-12-16",
+   "state": "present",
+   "note": "16–17 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-auto-update",
+   "program": "pos",
+   "text": "تحديث تلقائي من نسخة قديمة لنسخة جديدة",
+   "agreed_on": "2026-12-16",
+   "state": "present",
+   "note": "16–17 ديسمبر",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-ask-program",
+   "program": "pos",
+   "text": "«اسأل البرنامج» عن المبيعات والمخزون والورديات",
+   "agreed_on": "2026-11-29",
+   "state": "present",
+   "note": "قواعد مش ذكاء اصطناعي؛ مسموح للأدمن وممنوع على الكاشير لأسئلة الربح",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-controlled-drugs",
+   "program": "pos",
+   "text": "سجل أدوية مراقبة لا يُعدّل ويمنع البيع بدون بيانات",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-drug-interactions",
+   "program": "pos",
+   "text": "تنبيهات التداخلات الدوائية",
+   "agreed_on": "2026-11-27",
+   "state": "missing",
+   "note": "مفيش قاعدة بيانات مجانية موثوقة — إدخال يدوي بس لحد الآن",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-backup",
+   "program": "pos",
+   "text": "نسخ احتياطي واسترجاع مع رفض النسخة التالفة",
+   "agreed_on": "2026-11-25",
+   "state": "present",
+   "note": "اتجرب على جهاز الاختبار",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-stocktake",
+   "program": "pos",
+   "text": "جرد المخزون",
+   "agreed_on": "2026-11-25",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-price-tiers",
+   "program": "pos",
+   "text": "شرائح أسعار: تأمين وجملة وموظفين",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-loyalty",
+   "program": "pos",
+   "text": "نقاط ولاء تلقائية",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "memory pharmacy-pos-windows",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-lan-multi",
+   "program": "pos",
+   "text": "أكثر من كاشير على الشبكة المحلية",
+   "agreed_on": "2026-11-27",
+   "state": "present",
+   "note": "مبني ومقفول افتراضيًا",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-real-printer-test",
+   "program": "pos",
+   "text": "الطباعة على طابعته الحقيقية",
+   "agreed_on": "2026-12-05",
+   "state": "unchecked",
+   "note": "مستني طابعته — ورق 58 مم ولا A4 لسه سؤال مفتوح",
+   "verify": null,
+   "core": false
+  },
+  {
+   "id": "pos-his-own-install",
+   "program": "pos",
+   "text": "ينزّل النسخة على جهازه ويجرّبها بكاشير واحد",
+   "agreed_on": "2026-12-16",
+   "state": "unchecked",
+   "note": "مستني منه — مش متأكد إنه نزّل آخر نسخة",
+   "verify": null,
+   "core": false
+  }
+ ],
+ "programs": [
+  "store",
+  "pos",
+  "sila",
+  "quran",
+  "management",
+  "media",
+  "control"
+ ],
+ "note": "Every item Ahmed and Instinct agreed on, with how it is checked. Entries with no check are marked and stay out of the gate."
+}
