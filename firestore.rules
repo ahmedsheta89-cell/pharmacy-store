@@ -1,8 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Manager gate: the owner's own Auth UID and nothing else. Matching on the email claim would
+    // accept any unverified token carrying that address and would keep the owner's personal address
+    // in this repository; the UID fails closed and does not depend on email-verification status.
+    // If the owner Auth account is ever deleted and recreated, update this UID.
     function isManager() {
-      return request.auth != null && request.auth.token.email == "ahmedsheta89@gmail.com";
+      return request.auth != null && request.auth.uid == "q90LGT6hcAQxvtqtUDhizS9bAIh2";
     }
     function seasonWindow(w) {
       return w is map && w.keys().hasAll(['enabled','start','end']) && w.keys().hasOnly(['enabled','start','end'])

@@ -8,7 +8,7 @@ const source=await readFile(new URL('../src/lib/firebase.ts',import.meta.url),'u
 const result=await build({stdin:{contents:source+'\nexport const __qaDb=()=>ensure().db;',resolveDir:new URL('../src/lib/',import.meta.url).pathname,loader:'ts'},bundle:true,format:'esm',platform:'node',external:['firebase/*'],define:{'import.meta.env':'{}'},write:false});
 const file=new URL('./.product-test-runtime.mjs',import.meta.url);await writeFile(file,result.outputFiles[0].text);
 const app=initializeApp({projectId:'demo-theme-check',apiKey:'demo-only-key',appId:'demo-only-app'});
-const db=getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1',8086,{mockUserToken:{sub:'owner-runtime',email:'ahmedsheta89@gmail.com'}});
+const db=getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1',8086,{mockUserToken:{sub:'q90LGT6hcAQxvtqtUDhizS9bAIh2'}});
 const runtime=await import(file.href);assert.equal(runtime.__qaDb(),db);
 const approved={id:'qa-visibility',name:'Synthetic product only',nameEn:'Synthetic',price:25,category:'devices',unit:'piece',description:'Fixture only',content_review_status:'reviewed',advertising_status:'approved',prescription_status:'not_medicine',content_source:'Synthetic QA',content_reviewer:'Synthetic QA',content_reviewed_at:'2026-11-22',content_version:'1'};
 const current=async()=> (await getDoc(doc(db,'products',approved.id))).data();

@@ -396,7 +396,7 @@ export function watchStoreAppearance(callback:(value:StoreAppearance)=>void,onEr
 }
 export async function saveStoreAppearance(value:StoreAppearance):Promise<void> {
  const ctx=ensure(),user=ctx?.auth.currentUser;
- if(!ctx||!user||user.email!=='ahmedsheta89@gmail.com')throw new Error('manager_only');
+ if(!ctx||!user||user.uid!=='q90LGT6hcAQxvtqtUDhizS9bAIh2')throw new Error('manager_only');
  if(!validSeasons(value.seasonal)||!isTheme(value.theme)||typeof value.accepting_orders!=='boolean'||value.closed_message.trim().length>240)throw new Error('invalid_settings');
  await setDoc(doc(ctx.db,'store_public','appearance'),{...value,closed_message:value.closed_message.trim(),updated_at:serverTimestamp(),updated_by:user.uid});
 }

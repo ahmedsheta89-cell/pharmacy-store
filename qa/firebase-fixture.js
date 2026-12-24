@@ -9,7 +9,7 @@ export const watchStoreAppearance=(cb)=>{appearanceListeners.add(cb);queueMicrot
 import {parseAppearance} from '/src/lib/themes.ts';
 appearance=parseAppearance(appearance);
 export const saveStoreAppearance=async value=>{appearance={...value};localStorage.setItem('qa-appearance',JSON.stringify(appearance));appearanceListeners.forEach(cb=>cb(appearance));};
-export const watchAuth=cb=>emit(cb,{uid:'qa-owner',email:'ahmedsheta89@gmail.com'});
+export const watchAuth=cb=>emit(cb,{uid:'qa-owner'});
 import {derivedVisibility,eligibleForDisplay} from '/src/lib/productVisibility.ts';
 products[1].owner_hidden=true;products[1].public_visible=false;products[2].content_review_status='unreviewed';products[2].public_visible=false;
 const productListeners=new Set();
